@@ -6,7 +6,7 @@ if status --is-interactive
     alias vpn='sudo tailscale up --accept-routes --login-server=https://headscale.suadelabs.com --operator=gabriella'
     alias logs='journalctl -afu docker | ccze -m ansi'
 
-    alias db_tables='docker run -it --rm --network suade mirror.gcr.io/pygmy/pgcli:latest postgres://postgres@database13:5432/postgres'
+    alias db_tables='docker exec -itu postgres database13 psql'
     alias db_version="docker exec -itu postgres database13 psql -c 'select * from alembic_version'"
     alias db_upgrade='docker exec -it apigateway pypy3 manage.py db upgrade'
 
