@@ -34,4 +34,8 @@ else
 
 end
 
+{{ if eq .chezmoi.os "linux" -}}
+config.enable_wayland = false
+{{ end -}}
+
 return config
