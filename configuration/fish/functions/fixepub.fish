@@ -20,18 +20,41 @@ function fixepub --description 'Zip unpacked (folder) EPUBs into normal .epub fi
             set failed 1
             continue
         end
-        set -l out (string replace -ri '\.epub$' '' -- $src)-fixed.epub
-        if test -e "$out"
-            echo "skipped (already exists): $out" >&2
+        # The fixed file takes the book's name; the folder is kept as .orig
+        set -l out (string replace -ri '\.epub$' '' -- $src).epub
+        set -l orig "$src"
+        if test "$out" = "$src"
+            set orig "$src.orig"
+        end
+        set -l tmp "$out.$fish_pid.tmp"
+        set -l blocked
+        for f in "$out" "$orig"
+            if test "$f" != "$src"; and test -e "$f"
+                set blocked "$f"
+            end
+        end
+        if test -n "$blocked"
+            echo "skipped (already exists): $blocked" >&2
             set failed 1
             continue
         end
         # mimetype must be the first entry, uncompressed
-        if fish -c 'cd $argv[1]; and zip -qX0 $argv[2] mimetype; and zip -qXr9D $argv[2] . -x mimetype -x "*.DS_Store"' -- "$src" "$out"
-            echo "created: $out"
-        else
+        if not fish -c 'cd $argv[1]; and zip -qX0 $argv[2] mimetype; and zip -qXr9D $argv[2] . -x mimetype -x "*.DS_Store"' -- "$src" "$tmp"
             echo "failed: $book" >&2
-            rm -f -- "$out"
+            rm -f -- "$tmp"
+            set failed 1
+            continue
+        end
+        if test "$orig" != "$src"; and not mv -- "$src" "$orig"
+            echo "failed to rename: $book" >&2
+            rm -f -- "$tmp"
+            set failed 1
+            continue
+        end
+        if mv -- "$tmp" "$out"
+            echo "fixed: $out (original folder: $orig)"
+        else
+            echo "failed: fixed copy is at $tmp, original folder at $orig" >&2
             set failed 1
         end
     end
